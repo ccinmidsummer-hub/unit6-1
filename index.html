@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sports Vocabulary Player</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Segoe UI',sans-serif;background:#0f172a;color:#e2e8f0;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:20px}
+h1{font-size:1.6rem;margin-bottom:6px;color:#38bdf8}
+.sub{color:#94a3b8;margin-bottom:20px;font-size:.9rem}
+.controls{display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap;justify-content:center}
+button{background:#1e293b;border:1px solid #334155;color:#e2e8f0;padding:10px 20px;border-radius:8px;cursor:pointer;font-size:.95rem;transition:.2s}
+button:hover{background:#334155}
+button.active{background:#0ea5e9;border-color:#0ea5e9;color:#fff}
+.card{background:#1e293b;border-radius:16px;padding:40px;text-align:center;width:100%;max-width:520px;min-height:200px;display:flex;flex-direction:column;justify-content:center;align-items:center;box-shadow:0 4px 24px rgba(0,0,0,.4);margin-bottom:20px}
+.en{font-size:1.8rem;font-weight:700;color:#38bdf8;margin-bottom:12px}
+.zh{font-size:1.4rem;color:#94a3b8}
+.nav{display:flex;gap:12px;margin-bottom:16px}
+.nav button{font-size:1.3rem;width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;padding:0}
+.speak-btn{background:#0ea5e9!important;border-color:#0ea5e9!important;font-size:1.1rem;padding:12px 28px!important}
+.speak-btn:hover{background:#0284c7!important}
+.progress{color:#64748b;font-size:.85rem;margin-bottom:10px}
+.auto-row{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.auto-row label{color:#94a3b8;font-size:.9rem}
+.speed{display:flex;gap:6px;align-items:center}
+.speed label{color:#94a3b8;font-size:.85rem}
+.speed select{background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:4px;padding:4px}
+.list-view{width:100%;max-width:520px}
+.list-item{background:#1e293b;border-radius:8px;padding:12px 16px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;transition:.2s}
+.list-item:hover{background:#334155}
+.list-item .en2{color:#38bdf8;font-weight:600}
+.list-item .zh2{color:#94a3b8;font-size:.9rem}
+.playing{animation:pulse 1s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+</style>
+</head>
+<body>
+<h1>🏅 Sports Vocabulary Player</h1>
+<p class="sub">点击 🔊 朗读 · 支持自动播放全部</p>
+
+<div class="controls">
+<button id="cardMode" class="active" onclick="setMode('card')">卡片模式</button>
+<button id="listMode" onclick="setMode('list')">列表模式</button>
+</div>
+
+<div id="cardView">
+<div class="progress" id="prog">1 / 36</div>
+<div class="card" id="card">
+<div class="en" id="enText"></div>
+<div class="zh" id="zhText"></div>
+</div>
+<div class="nav">
+<button onclick="prev()">◀</button>
+<button class="speak-btn" onclick="speakCurrent()">🔊</button>
+<button onclick="next()">▶</button>
+</div>
+<div class="auto-row">
+<button id="autoBtn" onclick="toggleAuto()">▶ 自动播放全部</button>
+</div>
+<div class="speed">
+<label>语速:</label>
+<select id="rate" onchange="speechRate=+this.value">
+<option value="0.6">慢</option>
+<option value="0.85" selected>正常</option>
+<option value="1.1">快</option>
+</select>
+</div>
+</div>
+
+<div id="listView" class="list-view" style="display:none"></div>
+
+<script>
+const vocab=[
+["aquatic sports","水上运动"],["champion and runner-up","冠亚军"],["cross-country","越野"],["the discus throw","掷铁饼"],["equestrian sports","马术"],["exchange sides","交换场地"],["finish line","终点线"],["football league","足球联赛"],["400-meter relay","四乘百米接力"],["foul play","犯规"],["goal keeper","守门员"],["gymnastic sports","体操运动"],["half time","半场"],["high jump","跳高"],["International Olympic Committee","国际奥委会"],["opening ceremony","开幕式"],["pole vault","撑杆跳"],["race walking","竞走"],["semi-final","半决赛"],["shot put","掷铅球"],["stars and fans","球星和球迷"],["team sports","团体项目"],["The Asian Games","亚运会"],["the modern pentathlon","现代五项"],["the Olympic creed","奥运会信条"],["the Olympic flame","奥运会火炬"],["the Olympic motto","奥运格言"],["the Olympic oath","奥运誓言"],["the Olympic symbol","奥运会象征"],["the world cup","世界杯"],["top seed","头号种子"],["victory ceremony","授奖仪式"],["victory stand","领奖台"],["warm-up","热身运动"],["Winter Olympic Games","冬季奥运会"]
+];
+let idx=0,speechRate=0.85,autoPlaying=false,autoTimer=null;
+
+function show(){
+document.getElementById('enText').textContent=vocab[idx][0];
+document.getElementById('zhText').textContent=vocab[idx][1];
+document.getElementById('prog').textContent=(idx+1)+' / '+vocab.length;
+}
+function prev(){stopAuto();idx=(idx-1+vocab.length)%vocab.length;show()}
+function next(){stopAuto();idx=(idx+1)%vocab.length;show()}
+function speakCurrent(){
+speechSynthesis.cancel();
+const u=new SpeechSynthesisUtterance(vocab[idx][0]);
+u.lang='en-US';u.rate=speechRate;
+speechSynthesis.speak(u);
+}
+function toggleAuto(){
+if(autoPlaying){stopAuto();return}
+autoPlaying=true;
+document.getElementById('autoBtn').textContent='⏸ 停止播放';
+document.getElementById('autoBtn').classList.add('active');
+playOne();
+}
+function playOne(){
+if(!autoPlaying)return;
+show();
+speechSynthesis.cancel();
+const u=new SpeechSynthesisUtterance(vocab[idx][0]);
+u.lang='en-US';u.rate=speechRate;
+u.onend=()=>{
+if(!autoPlaying)return;
+if(idx<vocab.length-1){idx++;autoTimer=setTimeout(playOne,800)}
+else stopAuto();
+};
+speechSynthesis.speak(u);
+}
+function stopAuto(){
+autoPlaying=false;clearTimeout(autoTimer);speechSynthesis.cancel();
+document.getElementById('autoBtn').textContent='▶ 自动播放全部';
+document.getElementById('autoBtn').classList.remove('active');
+}
+function setMode(m){
+document.getElementById('cardView').style.display=m==='card'?'':'none';
+document.getElementById('listView').style.display=m==='list'?'':'none';
+document.getElementById('cardMode').classList.toggle('active',m==='card');
+document.getElementById('listMode').classList.toggle('active',m==='list');
+}
+// build list
+const lv=document.getElementById('listView');
+vocab.forEach((v,i)=>{
+const d=document.createElement('div');d.className='list-item';
+d.innerHTML='<span><span class="en2">'+v[0]+'</span><br><span class="zh2">'+v[1]+'</span></span><span style="font-size:1.3rem">🔊</span>';
+d.onclick=()=>{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(v[0]);u.lang='en-US';u.rate=speechRate;speechSynthesis.speak(u)};
+lv.appendChild(d);
+});
+show();
+</script>
+</body>
+</html>
